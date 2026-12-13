@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptCraft — Tool-Aware Prompt Builder</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">✦</div>
+        <div>
+          <h1>PromptCraft</h1>
+          <p class="subtitle">Tool-Aware Prompt Engineering Studio</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-examples" class="btn btn-ghost" title="Load a sample instruction">
+          <span>Examples</span>
+        </button>
+        <button id="btn-history" class="btn btn-ghost" title="View saved prompt history">
+          <span>History</span>
+          <span id="history-badge" class="badge hidden">0</span>
+        </button>
+        <button id="btn-preferences" class="btn btn-ghost" title="Configure default preferences">
+          <span>⚙ Preferences</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="workspace">
+      <!-- Left Column: Instructions & Target Tool -->
+      <section class="panel input-panel" aria-label="Prompt Builder Inputs">
+        <div class="panel-header">
+          <h2>1. Choose Target Tool</h2>
+          <span class="hint">Prompt structure adapts to the selected tool</span>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="category-tabs" id="category-tabs" role="tablist">
+          <button class="cat-tab active" data-category="general" role="tab" aria-selected="true">General &amp; Writing</button>
+          <button class="cat-tab" data-category="coding" role="tab" aria-selected="false">Coding Assistants</button>
+          <button class="cat-tab" data-category="media" role="tab" aria-selected="false">Image &amp; Video</button>
+          <button class="cat-tab" data-category="research" role="tab" aria-selected="false">Research &amp; Data</button>
+        </div>
+
+        <!-- Tool Selector Grid -->
+        <div class="tool-grid" id="tool-grid" role="radiogroup" aria-label="Target AI Tool">
+          <!-- Populated by app.js -->
+        </div>
+
+        <!-- Tool Tip Banner -->
+        <div class="tool-tip" id="tool-tip">
+          <strong id="tool-tip-title">ChatGPT (GPT)</strong>
+          <p id="tool-tip-desc">Uses clear Role, Task, Context, Constraints, and Output Format sections for reliable results.</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="panel-header">
+          <h2>2. Your Instructions</h2>
+          <button id="btn-clear" class="btn-link" type="button">Clear all</button>
+        </div>
+
+        <form id="prompt-form" class="prompt-form" onsubmit="return false;">
+          <div class="field">
+            <label for="input-goal">
+              Main Goal / Instruction <span class="required">*</span>
+            </label>
+            <textarea
+              id="input-goal"
+              rows="4"
+              placeholder="Describe what you want the tool to do (e.g., Write a cold outreach email for a SaaS analytics product, or Refactor this React hook to prevent stale closures)..."
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="input-context">Background Context / Input Data</label>
+            <textarea
+              id="input-context"
+              rows="3"
+              placeholder="Paste relevant background, audience details, code snippets, or subject details..."
+            ></textarea>
+          </div>
+
+          <!-- Dynamic Tool-Specific Options -->
+          <div id="dynamic-fields" class="dynamic-fields">
+            <!-- Populated per tool by app.js -->
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="input-tone">Tone / Style</label>
+              <select id="input-tone">
+                <option value="default">Use Preference Default</option>
+                <option value="clear and professional">Professional &amp; Clear</option>
+                <option value="concise and direct">Concise &amp; Direct</option>
+                <option value="friendly and conversational">Friendly &amp; Conversational</option>
+                <option value="technical and precise">Technical &amp; Precise</option>
+                <option value="creative and vivid">Creative &amp; Vivid</option>
+                <option value="academic and analytical">Academic &amp; Analytical</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="input-format">Output Format</label>
+              <select id="input-format">
+                <option value="default">Use Preference Default</option>
+                <option value="structured markdown">Structured Markdown</option>
+                <option value="step-by-step">Step-by-Step Guide</option>
+                <option value="bullet points">Concise Bullet Points</option>
+                <option value="json">JSON</option>
+                <option value="code only">Code Only + Brief Notes</option>
+                <option value="table">Comparison Table</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="input-constraints">Constraints &amp; Rules (What to include / avoid)</label>
+            <input
+              type="text"
+              id="input-constraints"
+              placeholder="e.g., Keep under 200 words; no jargon; do not invent citations..."
+            />
+          </div>
+        </form>
+      </section>
+
+      <!-- Right Column: Generated Prompt Output -->
+      <section class="panel output-panel" aria-label="Generated Prompt Output">
+        <div class="panel-header">
+          <div>
+            <h2>3. Prepared Prompt</h2>
+            <span class="hint" id="output-meta">Tailored for ChatGPT</span>
+          </div>
+          <div class="output-actions">
+            <button id="btn-save-history" class="btn btn-secondary" title="Save to History">
+              Save
+            </button>
+            <button id="btn-download" class="btn btn-secondary" title="Download as Markdown">
+              Export .md
+            </button>
+            <button id="btn-copy" class="btn btn-primary">
+              Copy Prompt
+            </button>
+          </div>
+        </div>
+
+        <div class="prompt-preview-wrap">
+          <pre id="prompt-output" class="prompt-output" aria-live="polite"></pre>
+        </div>
+
+        <div class="output-footer">
+          <div class="stats">
+            <span id="stat-chars">0 chars</span>
+            <span>•</span>
+            <span id="stat-words">0 words</span>
+            <span>•</span>
+            <span id="stat-tokens">~0 tokens</span>
+          </div>
+          <div class="quick-toggles">
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-reasoning" />
+              <span>Ask for step-by-step reasoning</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="toggle-clarify" />
+              <span>Ask tool to clarify ambiguities first</span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Preferences Modal -->
+  <div id="modal-preferences" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pref-title">
+    <div class="modal-backdrop" data-close="modal-preferences"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="pref-title">Preferences</h3>
+        <button class="btn-icon" data-close="modal-preferences" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="pref-theme">Appearance Theme</label>
+          <select id="pref-theme">
+            <option value="dark">Dark Mode</option>
+            <option value="light">Light Mode</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pref-default-tool">Default Target Tool</label>
+          <select id="pref-default-tool"></select>
+        </div>
+        <div class="field">
+          <label for="pref-default-tone">Default Tone / Style</label>
+          <select id="pref-default-tone">
+            <option value="clear and professional">Professional &amp; Clear</option>
+            <option value="concise and direct">Concise &amp; Direct</option>
+            <option value="friendly and conversational">Friendly &amp; Conversational</option>
+            <option value="technical and precise">Technical &amp; Precise</option>
+            <option value="creative and vivid">Creative &amp; Vivid</option>
+            <option value="academic and analytical">Academic &amp; Analytical</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="pref-default-format">Default Output Format</label>
+          <select id="pref-default-format">
+            <option value="structured markdown">Structured Markdown</option>
+            <option value="step-by-step">Step-by-Step Guide</option>
+            <option value="bullet points">Concise Bullet Points</option>
+            <option value="json">JSON</option>
+            <option value="code only">Code Only + Brief Notes</option>
+            <option value="table">Comparison Table</option>
+          </select>
+        </div>
+        <div class="field checkbox-field">
+          <label>
+            <input type="checkbox" id="pref-include-reasoning" />
+            <span>Enable "step-by-step reasoning" by default</span>
+          </label>
+        </div>
+        <div class="field checkbox-field">
+          <label>
+            <input type="checkbox" id="pref-include-clarify" />
+            <span>Enable "clarify ambiguities first" by default</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-reset-prefs" class="btn btn-ghost" type="button">Reset Defaults</button>
+        <button id="btn-save-prefs" class="btn btn-primary" type="button">Save Preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Drawer Modal -->
+  <div id="modal-history" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="history-title">
+    <div class="modal-backdrop" data-close="modal-history"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="history-title">Saved Prompt History</h3>
+        <button class="btn-icon" data-close="modal-history" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="history-list" class="history-list">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-clear-history" class="btn btn-ghost" type="button">Clear History</button>
+        <button class="btn btn-primary" data-close="modal-history" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Examples Modal -->
+  <div id="modal-examples" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="examples-title">
+    <div class="modal-backdrop" data-close="modal-examples"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3 id="examples-title">Load an Example</h3>
+        <button class="btn-icon" data-close="modal-examples" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="examples-list" class="examples-list">
+          <!-- Populated by app.js -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="toolTemplates.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
